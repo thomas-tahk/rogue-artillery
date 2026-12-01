@@ -2,11 +2,12 @@ extends Node2D
 # Builds the layer stack (code-drawn art + real CPUParticles2D) and handles `-- --capture [--closeup]`.
 
 const Art := preload("res://art.gd")
+const W_ := 1280.0
+const H_ := 720.0
 var closeup := false
 var frozen: Array[CPUParticles2D] = []
 var tex_soft: Texture2D
 var tex_puff: Texture2D
-var tex_chunk: Texture2D
 var tex_leaf: Texture2D
 
 func _ready() -> void:
@@ -20,7 +21,6 @@ func _ready() -> void:
 		Art.enemy_ang = 24.0
 	tex_soft = soft_tex()
 	tex_puff = toon_puff_tex()
-	tex_chunk = poly_tex(PackedVector2Array([Vector2(2, 8), Vector2(7, 1), Vector2(15, 3), Vector2(18, 11), Vector2(10, 17), Vector2(3, 15)]), 20, Color("c9824a"), Color("2a1838"))
 	tex_leaf = poly_tex(PackedVector2Array([Vector2(1, 8), Vector2(7, 2), Vector2(15, 3), Vector2(19, 8), Vector2(14, 14), Vector2(6, 14)]), 20, Color.WHITE, Color("5a3a20"))
 	build()
 	if "--capture" in args:
@@ -50,30 +50,44 @@ func build() -> void:
 	if closeup:
 		cam.position = Vector2(642, 420)
 		cam.zoom = Vector2(2.0, 2.0)
+	if "--boomup" in OS.get_cmdline_user_args():
+		cam.position = Vector2(790, 440)
+		cam.zoom = Vector2(2.0, 2.0)
 	add_child(cam)
 	for k in ["sky", "far", "mid", "hills"]:
 		layer(k)
 	add_ambient_far()
 	layer("terrain")
+	layer("props")
 	add_dust()
 	layer("tanks")
 	add_enemy_smoke()
 	if not closeup:
 		add_trail()
 		layer("shell")
-		add_explosion()
+		layer("boom")
 		layer("flash", self, true)
 	layer("foreground")
 	layer("rays", self, true)
-	layer("grade")
 	add_ambient_near()
+	add_grade()
 	if not closeup:
 		var cl := CanvasLayer.new()
+		cl.layer = 2
 		add_child(cl)
 		layer("hud", cl)
-	else:
-		var cl := CanvasLayer.new()
-		add_child(cl)
+
+# Screen grade: saturation/contrast ramp (strong low in frame, gentle high up where haze lives), vignette.
+func add_grade() -> void:
+	var cl := CanvasLayer.new()
+	cl.layer = 1
+	add_child(cl)
+	var r := ColorRect.new()
+	r.size = Vector2(W_, H_)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://grade.gdshader")
+	r.material = m
+	cl.add_child(r)
 
 # ------------------------------------------------------------ particle helpers
 func emitter(pos: Vector2, tex: Texture2D, amount: int, life: float, o: Dictionary, additive := false, freeze := true) -> CPUParticles2D:
@@ -158,38 +172,6 @@ func poly_tex(pts: PackedVector2Array, n: int, fillc: Color, edge: Color) -> Tex
 	return ImageTexture.create_from_image(img)
 
 # ------------------------------------------------------------ effects
-func add_explosion() -> void:
-	var e := Art.boom_world()
-	var wind := Vector2(26, -34)
-	# rising smoke columns with outlined puffs
-	emitter(e + Vector2(0, -20), tex_puff, 26, 3.4, {
-		"direction": Vector2(0, -1), "spread": 55.0, "initial_velocity_min": 40.0, "initial_velocity_max": 140.0,
-		"gravity": Vector2(10, -30), "damping_min": 30.0, "damping_max": 60.0, "scale_amount_min": 0.3, "scale_amount_max": 0.6,
-		"scale_amount_curve": curve(0.4, 1.4), "explosiveness": 0.55, "preprocess": 1.5,
-		"color_ramp": ramp([Color(0.5, 0.3, 0.5, 0.0), Color(0.55, 0.38, 0.55, 1.0), Color(0.42, 0.3, 0.6, 0.9), Color(0.4, 0.3, 0.62, 0.0)], [0.0, 0.1, 0.65, 1.0])})
-	# dust ring on the ground
-	emitter(e + Vector2(0, 6), tex_puff, 12, 2.0, {
-		"direction": Vector2(1, -0.2), "spread": 180.0, "initial_velocity_min": 60.0, "initial_velocity_max": 190.0,
-		"gravity": Vector2(0, 0), "damping_min": 70.0, "damping_max": 120.0, "scale_amount_min": 0.3, "scale_amount_max": 0.55,
-		"scale_amount_curve": curve(0.5, 1.2), "explosiveness": 0.9, "preprocess": 0.6,
-		"color_ramp": ramp([Color(1, 0.85, 0.7, 0.0), Color(1.0, 0.78, 0.6, 0.95), Color(0.9, 0.6, 0.55, 0.0)], [0.0, 0.1, 1.0])})
-	# fireball
-	emitter(e + Vector2(0, -26), tex_puff, 24, 0.9, {
-		"direction": Vector2(0, -1), "spread": 40.0, "initial_velocity_min": 120.0, "initial_velocity_max": 300.0,
-		"gravity": Vector2(0, -60), "damping_min": 90.0, "damping_max": 150.0, "scale_amount_min": 0.35, "scale_amount_max": 0.7,
-		"scale_amount_curve": curve(1.0, 0.2, 1.3), "explosiveness": 0.95, "preprocess": 0.3,
-		"color_ramp": ramp([Color(1, 0.95, 0.5, 1), Color(1, 0.62, 0.12, 1), Color(0.95, 0.28, 0.14, 0.9), Color(0.6, 0.15, 0.2, 0.0)], [0.0, 0.25, 0.6, 1.0])})
-	# sparks
-	emitter(e + Vector2(0, -10), tex_soft, 40, 1.2, {
-		"direction": Vector2(0, -1), "spread": 100.0, "initial_velocity_min": 220.0, "initial_velocity_max": 560.0,
-		"gravity": Vector2(0, 700), "scale_amount_min": 0.07, "scale_amount_max": 0.16, "explosiveness": 1.0, "preprocess": 0.3,
-		"color_ramp": ramp([Color(1, 1, 0.8, 1), Color(1, 0.7, 0.2, 1), Color(1, 0.3, 0.1, 0)], [0.0, 0.4, 1.0])}, true)
-	# dirt chunks
-	emitter(e + Vector2(0, 0), tex_chunk, 16, 1.7, {
-		"direction": Vector2(0, -1), "spread": 65.0, "initial_velocity_min": 260.0, "initial_velocity_max": 520.0,
-		"gravity": Vector2(0, 900), "angular_velocity_min": -300.0, "angular_velocity_max": 300.0, "angle_min": 0.0, "angle_max": 360.0,
-		"scale_amount_min": 0.7, "scale_amount_max": 1.6, "explosiveness": 1.0, "preprocess": 0.34})
-
 func add_trail() -> void:
 	# shell trail: a puff emitter per segment, wider and fainter further from the shell
 	var segs := [[0.34, 0.39, 0.12, 1.0], [0.26, 0.34, 0.17, 0.8], [0.16, 0.26, 0.23, 0.55], [0.04, 0.16, 0.3, 0.32]]
@@ -239,10 +221,10 @@ func add_ambient_far() -> void:
 		"scale_amount_min": 0.03, "scale_amount_max": 0.08, "preprocess": 12.0, "color": Color(1.0, 0.85, 0.55, 0.65)}, true, false)
 
 func add_ambient_near() -> void:
-	emitter(Vector2(640, 380), tex_soft, 10, 10.0, {
+	emitter(Vector2(640, 380), tex_soft, 26, 10.0, {
 		"emission_shape": CPUParticles2D.EMISSION_SHAPE_RECTANGLE, "emission_rect_extents": Vector2(700, 330),
 		"direction": Vector2(1, -0.1), "spread": 25.0, "initial_velocity_min": 10.0, "initial_velocity_max": 26.0,
-		"scale_amount_min": 0.18, "scale_amount_max": 0.45, "preprocess": 10.0, "color": Color(1.0, 0.8, 0.5, 0.14)}, true, false)
+		"scale_amount_min": 0.03, "scale_amount_max": 0.09, "preprocess": 10.0, "color": Color(1.0, 0.85, 0.5, 0.7)}, true, false)
 	# tumbling leaves carried by the wind
 	emitter(Vector2(500, 380), tex_leaf, 8, 11.0, {
 		"emission_shape": CPUParticles2D.EMISSION_SHAPE_RECTANGLE, "emission_rect_extents": Vector2(560, 260),

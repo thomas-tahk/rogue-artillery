@@ -22,8 +22,30 @@ var kind := ""
 var ld := Vector2(0.75, -0.66).normalized()
 var font: Font = load("res://assets/fonts/kenvector_future.ttf")
 
+func _ready() -> void:
+	if kind == "terrain":
+		material = terrain_material()
+
 func _draw() -> void:
 	call("draw_" + kind)
+
+# Surface profile (height + smoothed slope light) is baked to a 1-row float texture for the dirt shader.
+static func terrain_material() -> ShaderMaterial:
+	var img := Image.create(int(W), 1, false, Image.FORMAT_RGF)
+	var raw: Array[float] = []
+	for x in int(W):
+		raw.append(slope_lit(x))
+	for x in int(W):
+		var acc := 0.0
+		for o in range(-14, 15):
+			acc += raw[clampi(x + o, 0, int(W) - 1)]
+		img.set_pixel(x, 0, Color(surface(x), acc / 29.0, 0.0))
+	var m := ShaderMaterial.new()
+	m.shader = load("res://terrain.gdshader")
+	m.set_shader_parameter("prof", ImageTexture.create_from_image(img))
+	m.set_shader_parameter("crater", Vector2(crater_x, surface(crater_x) - 28.0))
+	m.set_shader_parameter("crater_r", crater_r)
+	return m
 
 # ------------------------------------------------------------ world functions
 static func surface(x: float) -> float:
@@ -178,6 +200,7 @@ func txt(s: String, pos: Vector2, size: int, col := CREAM, ow := 8, ocol := INK)
 	var sz := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
 	var p := pos + Vector2(-sz.x / 2.0, (font.get_ascent(size) - font.get_descent(size)) / 2.0)
 	if ow > 0:
+		draw_string_outline(font, p + Vector2(0, 3), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ow, Color(0.05, 0.0, 0.1, 0.55))
 		draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ow, ocol)
 	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 
@@ -290,7 +313,7 @@ func draw_far() -> void:
 
 func draw_mid() -> void:
 	var prof := [[-20, 474], [20, 444], [40, 404], [120, 398], [150, 442], [230, 474], [300, 460], [322, 418], [338, 384], [424, 378], [444, 424], [520, 470], [600, 484], [660, 470], [690, 424], [704, 402], [790, 400], [820, 432], [850, 474], [940, 482], [1012, 456], [1042, 424], [1064, 404], [1160, 400], [1190, 444], [1230, 474], [1300, 474]]
-	mesa_layer(prof, Color("7e4390"), Color("e57a84"), Color(0.25, 0.1, 0.4, 0.45), Color(1.0, 0.7, 0.4, 0.6), 380.0, 500.0, Color(0.2, 0.05, 0.3, 0.12))
+	mesa_layer(prof, Color("6a3688"), Color("b8527e"), Color(0.2, 0.06, 0.36, 0.5), Color(1.0, 0.7, 0.4, 0.6), 380.0, 500.0, Color(0.2, 0.05, 0.3, 0.12))
 	# tiny ruined tower on a mesa with a warm lit window
 	var tw := Vector2(352, 378)
 	var body := rrect_pts(Rect2(tw.x - 9, tw.y - 44, 18, 44), 2.0)
@@ -308,9 +331,9 @@ func draw_hills() -> void:
 	var poly := pts.duplicate()
 	poly.append(Vector2(W + 30, 760))
 	poly.append(Vector2(-20, 760))
-	grad_poly(poly, 430.0, 640.0, Color("3a7a78"), Color("a26b7d"), 12)
-	fill_many(Geometry2D.clip_polygons(poly, shifted(poly, Vector2(18, 7))), Color(0.1, 0.1, 0.35, 0.35))
-	fill_many(Geometry2D.clip_polygons(poly, shifted(poly, Vector2(-9, 6))), Color(1.0, 0.8, 0.45, 0.5))
+	grad_poly(poly, 430.0, 640.0, Color("2c7470"), Color("3f5d72"), 12)
+	fill_many(Geometry2D.clip_polygons(poly, shifted(poly, Vector2(18, 7))), Color(0.08, 0.06, 0.3, 0.4))
+	fill_many(Geometry2D.clip_polygons(poly, shifted(poly, Vector2(-9, 6))), Color(1.0, 0.8, 0.45, 0.4))
 	draw_polyline(pts, Color("1d3f55"), 3.0, true)
 	for c in [[90, 0.9], [395, 0.7], [575, 1.0], [700, 0.8], [1190, 0.85]]:
 		cactus(Vector2(c[0], hill_y(c[0]) + 6.0), c[1])
@@ -342,36 +365,15 @@ func ground_pts(step := 4) -> PackedVector2Array:
 	return pts
 
 func draw_terrain() -> void:
-	var gp := ground_pts()
-	var cool_top := [Color("c0605a"), Color("a04870"), Color("703a7a"), Color("402260"), Color("22123e")]
-	var warm_top := [Color("ffb040"), Color("ee8040"), Color("c0504a"), Color("6a2e66"), Color("26143f")]
-	var offs := [0.0, 40.0, 110.0, 200.0, 320.0, 700.0]
-	for i in gp.size() - 1:
-		var a := gp[i]
-		var b := gp[i + 1]
-		var lit := slope_lit((a.x + b.x) / 2.0)
-		var xs := [a.x, b.x]
-		for k in 5:
-			var col: Color = (cool_top[k] as Color).lerp(warm_top[k], 0.5 + (lit - 0.5) * [1.0, 0.8, 0.5, 0.25, 0.1][k])
-			var q := PackedVector2Array([Vector2(a.x, minf(a.y + offs[k], H + 20)), Vector2(b.x + 0.8, minf(b.y + offs[k], H + 20)), Vector2(b.x + 0.8, minf(b.y + offs[k + 1], H + 30)), Vector2(a.x, minf(a.y + offs[k + 1], H + 30))])
-			draw_colored_polygon(q, col)
-	draw_strata()
+	var poly := ground_pts()
+	poly.append(Vector2(W + 16.0, H + 40.0))
+	poly.append(Vector2(-12.0, H + 40.0))
+	draw_colored_polygon(poly, Color.WHITE)
+
+func draw_props() -> void:
 	draw_buried()
 	draw_crater_scorch()
 	draw_grass()
-
-func draw_strata() -> void:
-	for k in [[48.0, 0.55], [104.0, 0.6], [178.0, 0.7], [270.0, 0.8]]:
-		var pts := PackedVector2Array()
-		var pts2 := PackedVector2Array()
-		for x in range(-12, int(W) + 16, 8):
-			var yy: float = surface(x) * k[1] + 505.0 * (1.0 - k[1]) + k[0] + 7.0 * sin(x * 0.02 + k[0])
-			if absf(x - crater_x) < crater_r + 10.0:
-				yy = maxf(yy, surface(x) + 40.0 + k[0] * 0.3)
-			pts.append(Vector2(x, yy))
-			pts2.append(Vector2(x, yy + 4.0))
-		draw_polyline(pts, Color(0.12, 0.04, 0.22, 0.3), 3.5, true)
-		draw_polyline(pts2, Color(1.0, 0.7, 0.4, 0.14), 3.0, true)
 
 func rock(c: Vector2, r: float, seed_i: int, base: Color, shade: Color, rim: Color) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -415,7 +417,7 @@ func ribs(c: Vector2) -> void:
 		draw_polyline(shifted(pts, Vector2(2, 0)), Color("fff8e4"), 2.0, true)
 
 func crystals(c: Vector2) -> void:
-	for g in [[130.0, 0.14], [90.0, 0.2], [60.0, 0.3]]:
+	for g in [[72.0, 0.12], [52.0, 0.18], [36.0, 0.26]]:
 		draw_circle(c + Vector2(0, -22), g[0], Color(0.3, 1.0, 0.9, g[1] * 0.45))
 	for k in [[-26.0, 40.0, 14.0, -0.2], [0.0, 66.0, 18.0, 0.0], [24.0, 36.0, 12.0, 0.25]]:
 		var base := c + Vector2(k[0], 0)
@@ -426,20 +428,20 @@ func crystals(c: Vector2) -> void:
 func draw_crater_scorch() -> void:
 	if crater_x < 0.0:
 		return
-	var pts := PackedVector2Array()
+	# glowing embers along the crater lip, soft heat bloom at the floor, cracks fanning out
 	var glow := PackedVector2Array()
+	var lip := PackedVector2Array()
 	for x in range(int(crater_x - crater_r), int(crater_x + crater_r) + 1, 4):
-		pts.append(Vector2(x, surface(x) + 11.0))
-		glow.append(Vector2(x, surface(x) + 3.0))
-	draw_polyline(pts, Color("2e1634"), 30.0, true)
-	draw_polyline(pts, Color("5a2638"), 20.0, true)
-	draw_polyline(glow, Color(1.0, 0.45, 0.2, 0.55), 7.0, true)
+		glow.append(Vector2(x, surface(x) + 6.0))
+		lip.append(Vector2(x, surface(x) + 9.0))
+	draw_polyline(lip, INK, 17.0, true)
+	draw_polyline(lip, Color("4a1f3c"), 10.0, true)
+	draw_polyline(glow, Color(1.0, 0.45, 0.2, 0.5), 4.0, true)
 	var bottom := Vector2(crater_x, surface(crater_x))
-	draw_circle(bottom + Vector2(0, -4), 46, Color(1.0, 0.5, 0.2, 0.2))
-	draw_circle(bottom + Vector2(0, -4), 26, Color(1.0, 0.7, 0.3, 0.25))
-	# cracks fanning out of the crater
+	draw_circle(bottom + Vector2(0, -4), 40, Color(1.0, 0.5, 0.2, 0.16))
+	draw_circle(bottom + Vector2(0, -4), 22, Color(1.0, 0.7, 0.3, 0.2))
 	for cr in [[-0.7, 52.0], [0.9, 44.0]]:
-		var p0 := Vector2(crater_x + cr[0] * crater_r, surface(crater_x + cr[0] * crater_r) + 18.0)
+		var p0 := Vector2(crater_x + cr[0] * crater_r * 1.08, surface(crater_x + cr[0] * crater_r * 1.08) + 18.0)
 		draw_polyline(PackedVector2Array([p0, p0 + Vector2(cr[0] * 12.0, cr[1] * 0.5), p0 + Vector2(cr[0] * 4.0, cr[1])]), Color("2e1634"), 3.0, true)
 
 func in_crater(x: float, pad := 0.0) -> bool:
@@ -659,32 +661,216 @@ func draw_shell() -> void:
 	fill(circ(p + Vector2(4, -4), 2.6, 8), Color("fff6c0"))
 	ld = old
 
+# Cartoon cloud blob: scalloped outline (cusps between lobes), so it reads as puffy, not a circle.
+func lumpy(c: Vector2, r: float, seed_i: int, lobes := 7, n := 56) -> PackedVector2Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i
+	var ph := rng.randf() * TAU
+	var amp := rng.randf_range(0.1, 0.16)
+	var pts := PackedVector2Array()
+	for i in n:
+		var a := TAU * i / n
+		var rr := r * (1.0 - amp + amp * 1.6 * absf(sin(a * lobes * 0.5 + ph)))
+		pts.append(c + Vector2(cos(a), sin(a)) * rr)
+	return pts
+
+# Shaded blob: base, shadow crescent away from the sun, optional underglow crescent (lit by the fire), warm rim, ink outline.
+func puff(c: Vector2, r: float, seed_i: int, tones: Array, ow := 4.0, lobes := 7) -> PackedVector2Array:
+	var pts := lumpy(c, r, seed_i, lobes)
+	var d := r * 0.26
+	fill(pts, tones[0])
+	fill_many(Geometry2D.clip_polygons(pts, shifted(pts, ld * d)), tones[1])
+	if tones.size() > 3:
+		fill_many(Geometry2D.clip_polygons(pts, shifted(pts, Vector2(0, -d * 1.1))), tones[3])
+	fill_many(Geometry2D.clip_polygons(pts, shifted(pts, -ld * d * 0.6)), tones[2])
+	outline(pts, INK, ow)
+	return pts
+
+func tongue(base: Vector2, deg: float, length: float, w: float, tones: Array, ow := 4.0, bend := 0.25) -> void:
+	var d := Vector2.from_angle(deg_to_rad(deg))
+	var n := d.orthogonal()
+	var pts := PackedVector2Array([base - n * w, base + d * length * 0.45 - n * w * 1.15, base + d * length * 0.8 + n * w * (0.5 + bend * 2.0), base + d * length + n * w * bend * 3.0, base + d * length * 0.62 + n * w * 0.9, base + d * length * 0.4 + n * w * 1.25, base + n * w])
+	pts = chaikin(pts, 2)
+	fill(pts, tones[0])
+	fill_many(Geometry2D.clip_polygons(pts, shifted(pts, ld * w * 0.45)), tones[1])
+	fill_many(Geometry2D.clip_polygons(pts, shifted(pts, -ld * w * 0.3)), tones[2])
+	outline(pts, INK, ow)
+
+func draw_boom() -> void:
+	if crater_x < 0.0:
+		return
+	ld = Vector2(0.75, -0.66).normalized()
+	var e := boom_world()
+	var c0 := e + Vector2(-22, -116)
+	var smoke := [Color("7d5ca0"), Color("3b2566"), Color("ffb48a"), Color(1.0, 0.5, 0.2, 0.5)]
+	var smoke_hi := [Color("8f6cae"), Color("42296e"), Color("ffc8a0")]
+	# smoke column, rear puffs (highest) first; low ones glow from the fire beneath
+	for p in [[Vector2(-64, -350), 42.0, 21, 2], [Vector2(14, -346), 38.0, 22, 2], [Vector2(-30, -304), 60.0, 23, 2], [Vector2(-96, -266), 48.0, 24, 2], [Vector2(20, -262), 48.0, 25, 1], [Vector2(-44, -226), 56.0, 26, 1], [Vector2(-102, -196), 42.0, 27, 1], [Vector2(16, -194), 38.0, 28, 1]]:
+		puff(e + p[0], p[1], p[2], smoke if p[3] == 1 else smoke_hi, 4.0 if p[3] == 1 else 3.5)
+	# shockwave ring lying on the ground plane (front arc over the crater lip)
+	var ring_c := Vector2(crater_x, surface(crater_x + crater_r * 1.3) - 2.0)
+	var ring := PackedVector2Array()
+	for i in 49:
+		var a := PI * 0.04 + i * PI * 0.92 / 48.0
+		ring.append(ring_c + Vector2(cos(a) * 128.0, sin(a) * 24.0))
+	draw_polyline(ring, INK, 15.0, true)
+	draw_polyline(ring, Color("ffe6bc"), 8.0, true)
+	draw_polyline(shifted(ring, Vector2(0, -2.0)), Color("ffffff"), 2.5, true)
+	# ground dust kicked out sideways
+	var dust := [Color("f0a070"), Color("a8506e"), Color("ffe0b0")]
+	for dd in [[-150, 22.0, 31], [-112, 15.0, 32], [-196, 13.0, 33]]:
+		var px: float = e.x + dd[0]
+		var pc := Vector2(px, surface(px) - dd[1] * 0.4)
+		var dp := lumpy(pc, dd[1], dd[2], 5, 36)
+		var flat := PackedVector2Array()
+		for q in dp:
+			flat.append(pc + (q - pc) * Vector2(1.5, 0.75))
+		fill(flat, dust[0])
+		fill_many(Geometry2D.clip_polygons(flat, shifted(flat, ld * dd[1] * 0.3)), dust[1])
+		fill_many(Geometry2D.clip_polygons(flat, shifted(flat, -ld * dd[1] * 0.2)), dust[2])
+		outline(flat, INK, 3.0)
+	# flame tongues behind the fireball
+	var fl := [Color("ff5a26"), Color("b82a3c"), Color("ffa040")]
+	for t in [[-98.0, 140.0, 34.0], [-62.0, 118.0, 30.0], [-134.0, 118.0, 30.0], [-28.0, 90.0, 24.0], [-168.0, 88.0, 24.0]]:
+		tongue(c0 + Vector2.from_angle(deg_to_rad(t[0])) * 34.0, t[0], t[1], t[2], fl, 4.5)
+	# fireball: layered, hot centre offset toward the sun side
+	puff(c0, 86.0, 41, [Color("e8362e"), Color("8c1c46"), Color("ff9a40")], 5.5, 9)
+	puff(c0 + Vector2(5, -6), 68.0, 42, [Color("ff6a22"), Color("d83a22"), Color("ffb038")], 0.0, 9)
+	puff(c0 + Vector2(9, -11), 46.0, 43, [Color("ffa42c"), Color("f0661e"), Color("ffe070")], 0.0, 8)
+	puff(c0 + Vector2(12, -15), 26.0, 44, [Color("ffe070"), Color("ffb030"), Color("fff6c8")], 0.0, 6)
+	puff(c0 + Vector2(14, -17), 12.0, 45, [Color("fffbe8"), Color("fff0a8"), Color.WHITE], 0.0, 5)
+	for t in [[-96.0, 70.0, 16.0], [-66.0, 56.0, 12.0], [-124.0, 54.0, 12.0]]:
+		tongue(c0 + Vector2(10, -14) + Vector2.from_angle(deg_to_rad(t[0])) * 22.0, t[0], t[1], t[2], [Color("ffd23a"), Color("ff9a2a"), Color("fff6b0")], 0.0)
+	# flying dirt: ballistic arcs from the crater mouth, each with a motion streak behind it
+	var o := e + Vector2(0, -26)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for ch in [[-104.0, 560.0, 0.42, 13.0], [-72.0, 520.0, 0.5, 10.0], [-132.0, 500.0, 0.48, 9.0], [-52.0, 470.0, 0.6, 14.0], [-152.0, 440.0, 0.62, 8.0], [-32.0, 430.0, 0.66, 9.0], [-86.0, 640.0, 0.38, 7.0], [-118.0, 600.0, 0.3, 6.0], [-168.0, 380.0, 0.74, 11.0], [-12.0, 400.0, 0.78, 8.0]]:
+		var v: Vector2 = Vector2.from_angle(deg_to_rad(ch[0])) * ch[1]
+		var t: float = ch[2]
+		var pos: Vector2 = o + v * t + Vector2(0, 450.0 * t * t)
+		var vel: Vector2 = v + Vector2(0, 900.0 * t)
+		var sz: float = ch[3]
+		var back: Vector2 = vel.normalized() * -1.0
+		var nrm: Vector2 = back.orthogonal()
+		var streak := PackedVector2Array([pos + back * (sz * 0.4) + nrm * sz * 0.8, pos + back * (sz * 5.5 + 0.03 * vel.length()), pos + back * (sz * 0.4) - nrm * sz * 0.8])
+		fill(streak, Color(1.0, 0.72, 0.42, 0.5))
+		var pts := PackedVector2Array()
+		for i in 7:
+			var ang := TAU * i / 7.0 + rng.randf_range(-0.3, 0.3)
+			pts.append(pos + Vector2(cos(ang), sin(ang)) * sz * rng.randf_range(0.7, 1.15))
+		shaded(pts, Color("d08650"), Color("6a2e50"), Color("ffc890"), 3.2, sz * 0.3)
+		fill(circ(pos + Vector2(sz * 0.2, -sz * 0.25), maxf(sz * 0.1, 1.2), 6), Color(1, 0.9, 0.7, 0.8))
+
 func draw_flash() -> void:
 	if crater_x < 0.0:
 		return
 	var e := boom_world()
-	for g in [[110.0, 0.12], [70.0, 0.2], [40.0, 0.35]]:
-		draw_circle(e + Vector2(0, -26), g[0], Color(1.0, 0.7, 0.3, g[1]))
-	draw_arc(e + Vector2(0, -6), 118.0, PI, TAU, 40, Color(1, 0.92, 0.7, 0.55), 5.0, true)
-	draw_arc(e + Vector2(0, -6), 134.0, PI + 0.2, TAU - 0.2, 40, Color(1, 0.8, 0.5, 0.3), 3.0, true)
+	var c0 := e + Vector2(-22, -116)
+	for g in [[190.0, 0.06], [130.0, 0.09], [96.0, 0.11]]:
+		draw_circle(c0, g[0], Color(1.0, 0.62, 0.25, g[1]))
+	# thin impact rays fanning out from the core flash
+	for i in 14:
+		var a := deg_to_rad(-180.0 + i * 180.0 / 13.0 + sin(i * 2.3) * 5.0)
+		var L := 170.0 + 70.0 * absf(sin(i * 1.9))
+		var wdt := 0.045 + 0.02 * (i % 3)
+		var d0 := Vector2.from_angle(a - wdt)
+		var d1 := Vector2.from_angle(a + wdt)
+		draw_polygon(PackedVector2Array([c0 + Vector2.from_angle(a) * 70.0, c0 + d0 * L, c0 + d1 * L]), PackedColorArray([Color(1, 0.95, 0.7, 0.4), Color(1, 0.6, 0.2, 0.0), Color(1, 0.6, 0.2, 0.0)]))
+	# heat bloom inside the crater so the bowl glows
+	draw_circle(Vector2(e.x, surface(e.x) - 6.0), 60.0, Color(1.0, 0.5, 0.15, 0.16))
+	# sparks
+	for sp in [[-110.0, 640.0, 0.30], [-80.0, 700.0, 0.26], [-140.0, 620.0, 0.34], [-60.0, 600.0, 0.4], [-165.0, 520.0, 0.42], [-20.0, 540.0, 0.45], [-95.0, 760.0, 0.22], [-125.0, 720.0, 0.2]]:
+		var v: Vector2 = Vector2.from_angle(deg_to_rad(sp[0])) * sp[1]
+		var t: float = sp[2]
+		var pos: Vector2 = e + Vector2(0, -26) + v * t + Vector2(0, 450.0 * t * t)
+		var vel: Vector2 = v + Vector2(0, 900.0 * t)
+		draw_line(pos - vel * 0.045, pos, Color(1.0, 0.85, 0.4, 0.95), 3.5, true)
+		draw_circle(pos, 2.6, Color(1.0, 0.97, 0.8, 1.0))
 
-# ------------------------------------------------------------ FOREGROUND
+# ------------------------------------------------------------ FOREGROUND (near layer: big, dark, soft-focus)
+func soft_fill(pts: PackedVector2Array, col: Color, spread := 8.0) -> void:
+	for k in [1.0, 0.62, 0.3]:
+		for pc in Geometry2D.offset_polygon(pts, spread * k):
+			fill(pc, Color(col, 0.17))
+	fill(pts, col)
+
+func fg_rim(pts: PackedVector2Array, d: float, col: Color) -> void:
+	fill_many(Geometry2D.clip_polygons(pts, shifted(pts, -ld * d)), col)
+
+func fg_rock(c: Vector2, r: float, seed_i: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i
+	var pts := PackedVector2Array()
+	for i in 11:
+		var a := TAU * i / 11.0
+		pts.append(c + Vector2(cos(a) * r * rng.randf_range(0.82, 1.12), sin(a) * r * rng.randf_range(0.66, 0.95)))
+	pts = chaikin(pts, 1)
+	soft_fill(pts, Color("3a2360"), r * 0.07)
+	fill_many(Geometry2D.clip_polygons(pts, shifted(pts, ld * r * 0.3)), Color("1c1038"))
+	fg_rim(pts, r * 0.09, Color(1.0, 0.62, 0.36, 0.85))
+	var facet := PackedVector2Array([c + Vector2(-r * 0.5, -r * 0.1), c + Vector2(-r * 0.1, -r * 0.55), c + Vector2(r * 0.2, -r * 0.2), c + Vector2(-r * 0.2, r * 0.1)])
+	fill(facet, Color(1.0, 0.6, 0.4, 0.12))
+
+func fg_blade(base: Vector2, h: float, lean: float, w: float, col: Color) -> void:
+	var l := PackedVector2Array()
+	var rgt := PackedVector2Array()
+	for i in 9:
+		var t := i / 8.0
+		var ctr := base + Vector2(lean * t * t, -h * t)
+		var hw := w * sin(PI * clampf(t * 0.92 + 0.08, 0.0, 1.0)) + 0.5
+		l.append(ctr + Vector2(-hw, 0))
+		rgt.append(ctr + Vector2(hw, 0))
+	rgt.reverse()
+	l.append_array(rgt)
+	soft_fill(l, col, 4.0)
+
+# Near layer: two big dark rises frame the lower corners (low in the middle so the HUD stays clear).
+static func fg_y(x: float) -> float:
+	var left := pow(maxf(0.0, 1.0 - (x + 30.0) / 400.0), 1.6) * 150.0
+	var right := pow(maxf(0.0, (x - 880.0) / 430.0), 1.6) * 160.0
+	return 724.0 - left - right + 7.0 * sin(x * 0.012 + 1.0)
+
 func draw_foreground() -> void:
 	ld = Vector2(0.7, -0.7).normalized()
 	var dark := Color("1f1238")
-	var shade := Color("120a26")
-	var rim := Color("ff9a5a")
-	for r in [[Vector2(40, 708), 74.0, 11], [Vector2(150, 722), 52.0, 12], [Vector2(1250, 712), 86.0, 13], [Vector2(1150, 732), 56.0, 14]]:
-		rock(r[0], r[1], r[2], dark, shade, rim)
-	for b in [[18, 0.6], [62, 1.0], [96, 0.7], [128, 0.9], [1200, 0.8], [1236, 1.2], [1266, 0.8], [1172, 0.7], [310, 0.5], [1020, 0.5]]:
-		var bx: float = b[0]
-		var bh: float = 90.0 * b[1]
-		var lean := -18.0 if bx < 640.0 else 14.0
-		for k in 2:
-			var bp := Vector2(bx + (k - 0.5) * 16.0, 724)
-			var hh := bh * (0.7 + 0.15 * k)
-			var bl := PackedVector2Array([bp + Vector2(-9, 0), bp + Vector2(lean * 0.3, -hh * 0.55), bp + Vector2(lean * (k + 0.5), -hh), bp + Vector2(9 + lean * 0.3, -hh * 0.5), bp + Vector2(9, 0)])
-			fill(bl, dark)
+	var gm := PackedVector2Array()
+	for x in range(-30, int(W) + 40, 16):
+		gm.append(Vector2(x, fg_y(x)))
+	gm.append(Vector2(W + 40, H + 60))
+	gm.append(Vector2(-30, H + 60))
+	soft_fill(gm, Color("2a1848"), 8.0)
+	fg_rim(gm, 6.0, Color(1.0, 0.6, 0.35, 0.5))
+	# wreck: a cannon barrel planted in the left rise
+	var bo := Vector2(70, fg_y(70) + 70.0)
+	var bd := Vector2.from_angle(deg_to_rad(-62.0))
+	var bn := bd.orthogonal()
+	var bar := PackedVector2Array([bo + bn * 38.0, bo + bd * 250.0 + bn * 28.0, bo + bd * 264.0 + bn * 6.0, bo + bd * 248.0 - bn * 24.0, bo - bn * 42.0])
+	soft_fill(bar, Color("3a2362"), 6.0)
+	for bt in [0.22, 0.58, 0.92]:
+		var bp: Vector2 = bo + bd * 250.0 * bt
+		draw_line(bp + bn * (36.0 - 9.0 * bt), bp - bn * (34.0 - 11.0 * bt), Color("1c1038"), 8.0, true)
+	fg_rim(bar, 6.0, Color(1.0, 0.62, 0.36, 0.7))
+	# half-buried cog in the right rise
+	var cc := Vector2(1150, fg_y(1150) + 60.0)
+	var cog := gear_pts(cc, 118.0, 12)
+	soft_fill(cog, Color("3a2362"), 6.0)
+	draw_arc(cc, 72.0, 0, TAU, 40, Color("1c1038"), 12.0, true)
+	fg_rim(cog, 6.0, Color(1.0, 0.62, 0.36, 0.7))
+	for r in [[Vector2(20, fg_y(20) + 70.0), 138.0, 11], [Vector2(235, fg_y(235) + 52.0), 70.0, 12], [Vector2(1262, fg_y(1262) + 74.0), 140.0, 13], [Vector2(1040, fg_y(1040) + 52.0), 66.0, 14], [Vector2(660, fg_y(660) + 66.0), 62.0, 15]]:
+		fg_rock(r[0], r[1], r[2])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	for cl in [[-10.0, 300.0, 10, 1.0], [980.0, 1290.0, 11, 1.0], [300.0, 980.0, 12, 0.3]]:
+		for i in cl[2]:
+			var bx: float = rng.randf_range(cl[0], cl[1])
+			var h: float = rng.randf_range(70.0, 150.0) * cl[3]
+			var lean := rng.randf_range(-20.0, 20.0) + (50.0 if bx > 640.0 else -44.0)
+			var col := dark.lerp(Color("123c4a"), rng.randf() * 0.8)
+			fg_blade(Vector2(bx, fg_y(bx) + 14.0), h, lean, rng.randf_range(7.0, 12.0), col)
+	for f in [[84, 520], [226, 600], [1214, 500], [1100, 590], [1262, 470]]:
+		draw_circle(Vector2(f[0], f[1]), 9.0, Color(1.0, 0.8, 0.4, 0.14))
+		draw_circle(Vector2(f[0], f[1]), 3.2, Color(1.0, 0.9, 0.55, 0.85))
 
 # ------------------------------------------------------------ LIGHT + GRADE
 func draw_rays() -> void:
@@ -694,15 +880,8 @@ func draw_rays() -> void:
 		var p0 := SUN
 		var p1 := SUN + Vector2.from_angle(a - wide) * 1500.0
 		var p2 := SUN + Vector2.from_angle(a + wide) * 1500.0
-		var c0 := Color(1.0, 0.75, 0.4, 0.05 + 0.015 * (i % 2))
+		var c0 := Color(1.0, 0.75, 0.4, 0.03 + 0.01 * (i % 2))
 		draw_polygon(PackedVector2Array([p0, p1, p2]), PackedColorArray([c0, Color(c0, 0.0), Color(c0, 0.0)]))
-
-func draw_grade() -> void:
-	# cool tint at the top, plum vignette at the bottom (strips: no diagonal creases)
-	for i in 24:
-		var t := i / 23.0
-		draw_rect(Rect2(0, i * 9.0, W, 10.0), Color(0.1, 0.1, 0.45, 0.16 * (1.0 - t)))
-		draw_rect(Rect2(0, 470.0 + i * 11.0, W, 12.0), Color(0.12, 0.03, 0.25, 0.3 * t * t))
 
 # ------------------------------------------------------------ HUD
 func panel(r: Rect2, accent: Color) -> void:
@@ -796,27 +975,50 @@ func draw_wind() -> void:
 			fill(PackedVector2Array([Vector2(x + 2, 664), Vector2(x + 11, 664), Vector2(x + 14, 668), Vector2(x + 5, 668)]), Color(1, 1, 1, 0.5))
 	txt("4", Vector2(748, 664), 34, Color("fff0d0"), 9)
 
+func degree_sign(c: Vector2, r: float, col: Color) -> void:
+	draw_arc(c + Vector2(0, 2.0), r, 0.0, TAU, 20, Color(0.05, 0.0, 0.1, 0.55), 6.0, true)
+	draw_arc(c, r, 0.0, TAU, 20, INK, 6.5, true)
+	draw_arc(c, r, 0.0, TAU, 20, col, 3.0, true)
+
+# Aim gauge in the HUD's own language: dark violet plate with a light rim, notched like the health bars,
+# gold segments for the filled angle, round gold knob, and a panel badge for the readout.
 func draw_gauge() -> void:
 	var c := pivot_world()
-	var r := 120.0
-	draw_arc(c, r, -PI / 2.0, 0.0, 40, INK, 19.0, true)
-	draw_arc(c, r, -PI / 2.0, 0.0, 40, Color("2a1e4a"), 12.0, true)
-	draw_arc(c, r, -deg_to_rad(player_ang), 0.0, 24, Color("ffbf3a"), 12.0, true)
-	draw_arc(c, r - 2.5, -deg_to_rad(player_ang), 0.0, 24, Color("fff0a0"), 3.0, true)
-	for a in [0, 15, 30, 45, 60, 75, 90]:
+	var r := 122.0
+	var a0 := -PI / 2.0
+	draw_arc(c, r, a0, 0.0, 48, Color(0.05, 0, 0.1, 0.4), 30.0, true)
+	draw_arc(c + Vector2(0, 4), r, a0, 0.0, 48, Color(0.05, 0, 0.1, 0.35), 30.0, true)
+	draw_arc(c, r, a0, 0.0, 48, INK, 30.0, true)
+	draw_arc(c, r + 2.0, a0, 0.0, 48, Color("3c2358"), 22.0, true)
+	draw_arc(c, r + 9.5, a0 + 0.02, -0.02, 48, Color("7a56a0"), 2.5, true)
+	draw_arc(c, r - 10.0, a0 + 0.04, -0.04, 48, Color(Color("5af0dc"), 0.7), 2.0, true)
+	var ang := deg_to_rad(player_ang)
+	for i in 18:
+		var s0 := -deg_to_rad(i * 5.0) - 0.0
+		var s1 := -deg_to_rad((i + 1) * 5.0)
+		var seg_hi := -deg_to_rad(i * 5.0 + 2.5)
+		var filled := i * 5.0 + 2.5 <= player_ang
+		var half := i * 5.0 < player_ang and not filled
+		draw_arc(c, r, s1 + 0.03, s0 - 0.03, 6, Color("ffbf3a") if filled or half else Color("1a0f34"), 14.0, true)
+		if filled or half:
+			draw_arc(c, r - 3.0, s1 + 0.05, s0 - 0.05, 6, Color("fff0a0"), 3.5, true)
+			draw_arc(c, r + 4.5, s1 + 0.05, s0 - 0.05, 6, Color("e8801c"), 3.0, true)
+	for a in [0, 30, 60, 90]:
 		var dd := Vector2.from_angle(-deg_to_rad(a))
-		draw_line(c + dd * (r + 10), c + dd * (r + (16 if a % 30 == 0 else 13)), INK, 4.0)
-	var d := Vector2.from_angle(-deg_to_rad(player_ang))
-	# aim dots
+		draw_line(c + dd * (r + 18), c + dd * (r + 25), INK, 6.0, true)
+		draw_line(c + dd * (r + 18), c + dd * (r + 24), Color("ffe6bc"), 3.0, true)
+	var d := Vector2.from_angle(-ang)
 	for i in 7:
 		draw_circle(muzzle_world() + d * (24.0 + i * 20.0), 3.2 - i * 0.2, Color(1, 0.95, 0.7, 0.9 - i * 0.1))
 	var tip := c + d * r
-	fill(circ(tip, 11.0, 14), Color("fff0a0"))
-	outline(circ(tip, 11.0, 14), INK, 3.5)
-	var lab := c + Vector2.from_angle(-deg_to_rad(player_ang + 13.0)) * (r + 38.0)
-	shaded(rrect_pts(Rect2(lab.x - 32, lab.y - 17, 64, 34), 17.0), Color("2a1e4a"), Color("170c30"), Color("6a4a98"), 4.0, 4.0)
-	txt("50", lab + Vector2(-5, 0), 20, Color("ffd24a"), 6)
-	draw_arc(lab + Vector2(17, -6), 3.2, 0, TAU, 10, Color("ffd24a"), 2.0, true)
+	ld = Vector2(0.6, -0.8).normalized()
+	shaded(circ(tip, 14.0, 20), Color("ffd24a"), Color("e8801c"), Color("fff6c0"), 4.0, 4.0)
+	fill(circ(tip + Vector2(1, 0), 5.0, 12), Color("2a1e4a"))
+	var lab := c + Vector2.from_angle(-deg_to_rad(player_ang + 12.0)) * (r + 52.0)
+	panel(Rect2(lab.x - 44, lab.y - 20, 88, 40), Color("ffd24a"))
+	var tw := font.get_string_size("50", HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	txt("50", lab + Vector2(-9, 1), 22, Color("ffd24a"), 7)
+	degree_sign(lab + Vector2(-9 + tw / 2.0 + 7.5, -7), 4.2, Color("ffd24a"))
 	var base := tank_base(player_x)
 	var pr := Rect2(base.x - 84, base.y + 30, 168, 28)
 	shaded(rrect_pts(pr, 14.0), Color("150a28"), Color("0c0518"), Color("3a2458"), 4.0, 3.0)
