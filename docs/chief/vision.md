@@ -53,6 +53,7 @@ A single-player, turn-based artillery roguelite: Gunbound's "fight the physics" 
   - Q3 upgrades: both stats and abilities. Must be able to scale to absurd power-fantasy ("evil laughter") — but earned, late in a good run.
   - Q4: pick-1-of-3 after battles + currency spent in shops. "Scrap" is a working name only.
   - Q5 map: no 3-act structure; one long act is fine, filled with more shops, events and fights. 8 stops for the first test build; the real run is longer.
+- **Look round 4 verdict (2026-12-19):** "not sure I like these a whole lot better"; J (stylized 3D) is best of H/I/J. Wanted: a happy medium between F and J, with more room for whimsy and silliness. Move away from realistic-looking tanks/vehicles for the most part, even though combat stays grounded in physics until modifiers escalate it. He is considering an AI-assisted asset pipeline before settling the look; undecided.
 
 ## Assumptions (unverified; Research queue)
 - **Assumption:** the discrete-action-per-turn question in `docs/TODO_research.md` can wait until M3; M1 uses classic move-then-shoot turns. *(open)*
