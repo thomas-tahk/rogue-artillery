@@ -54,6 +54,14 @@ A single-player, turn-based artillery roguelite: Gunbound's "fight the physics" 
   - Q4: pick-1-of-3 after battles + currency spent in shops. "Scrap" is a working name only.
   - Q5 map: no 3-act structure; one long act is fine, filled with more shops, events and fights. 8 stops for the first test build; the real run is longer.
 - **Look round 4 verdict (2026-12-19):** "not sure I like these a whole lot better"; J (stylized 3D) is best of H/I/J. Wanted: a happy medium between F and J, with more room for whimsy and silliness. Move away from realistic-looking tanks/vehicles for the most part, even though combat stays grounded in physics until modifiers escalate it. He is considering an AI-assisted asset pipeline before settling the look; undecided.
+- **Ledger replies (2026-12-20):**
+  - Battles: skill shots stay core; without them it might as well be a deckbuilder. Fine that late absurd upgrades make a run less dependent on aim.
+  - Upgrades: stats, utility and game-changers. His starting list (not complete): damage, shells per shot, blast radius, behaviour changes, shell speed (higher = less wind effect, flatter arc), angle range (opens new trajectories), hero-unique upgrades that push each gimmick to its extreme, armour/HP plus reflect/negate, terrain destruction. A win by digging the ground out from under an enemy (ring-out) must always stay possible.
+  - Shots: each hero has its own ammo with its own look (e.g. ice ball that bursts into a snowflake, a beam/laser, conventional shells). Every hero has an unlimited normal shot plus one ultimate per fight: does something cool, is the reason to pick that hero, can be the finisher, may have conditions to use. Open idea: consumables that change ammo damage or behaviour.
+  - Economy: currency drops from every win. Shops are not guaranteed: at least one per act, but some paths have none. Extra currency from riskier events and small bonuses for stylish or trick shots (adds up over a run, never something players must grind).
+  - Enemies: learnable scripted behaviour (can be known in advance), no intent icons.
+  - Map: node types fine for now; branching ok; act start and end are single points. A pre-act or post-act choice point for power-ups.
+  - Between runs: unlock heroes, the full upgrade pool, maybe pre-run boons.
 
 ## Assumptions (unverified; Research queue)
 - **Assumption:** the discrete-action-per-turn question in `docs/TODO_research.md` can wait until M3; M1 uses classic move-then-shoot turns. *(open)*
