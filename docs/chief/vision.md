@@ -62,6 +62,7 @@ A single-player, turn-based artillery roguelite: Gunbound's "fight the physics" 
   - Enemies: learnable scripted behaviour (can be known in advance), no intent icons.
   - Map: node types fine for now; branching ok; act start and end are single points. A pre-act or post-act choice point for power-ups.
   - Between runs: unlock heroes, the full upgrade pool, maybe pre-run boons.
+- **Aim difficulty (2026-12-20):** current aiming too easy; Gunbound's timed power overcorrected the other way. First test build gets switchable dials: A short or no aim preview, C accuracy as a stat (shots wobble, upgrades tighten), E light gusts mid-flight. Not wanted: B hidden power numbers, D slow timing bar (anti-goal stands). His words: "we shouldn't replicate that thor hammer mechanic or whatever it was called. at least not exactly."
 
 ## Assumptions (unverified; Research queue)
 - **Assumption:** the discrete-action-per-turn question in `docs/TODO_research.md` can wait until M3; M1 uses classic move-then-shoot turns. *(open)*
