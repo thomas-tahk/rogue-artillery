@@ -1,8 +1,25 @@
-# Hero concepts — draft 1 (2026-12-20)
+# Hero concepts — draft 2 (2026-12-20)
 
+## First hero: Biscuit, the standard tank (the Ryu)
+His call: the first hero is the most standard vehicle possible, the one that looks and plays most like a conventional tank. Every later hero is a deviation from it, the way Street Fighter characters are measured against Ryu.
+
+| | **Biscuit** |
+|---|---|
+| Vehicle | Unmistakably a tank: treads, hull, turret, one barrel. Stylized, not realistic: chunky toy proportions, oversized turret, short hull, soft painted metal with scuffs. No camo, no real-world markings, a neutral emblem. |
+| Role | All-rounder. Nothing extreme, everything usable. Teaches the game. |
+| Normal shot | Standard arcing shell: medium damage, medium blast, medium crater. The baseline every other ammo is compared to. |
+| Close range | Ram: drive into an adjacent enemy for a push and small damage. The fallback that teaches ring-outs. |
+| Gimmick | **Brace:** not moving this turn tightens your accuracy wobble and charges the ultimate a bit faster. Small, readable, ties into the accuracy stat. |
+| Ultimate | **Heavy Shell:** one huge shell, big damage, a crater deep enough to drop an enemy off a ledge. Simple and satisfying, a finisher or a ring-out. |
+| Late-run extremes | Heavy Shell splits into a cluster; Brace makes shots land dead-on; ram becomes a charge across the map. |
+
+Prompt (paste into ChatGPT, ask for 3 variations):
+> Stylized 3D game character, a whimsical toy-like tank with chunky exaggerated proportions and a big readable silhouette: oversized round turret, one thick barrel, short hull, big treads, soft painted metal with light scuffs and wear, a plain round emblem, warm sunset rim light, side view facing right, full body, plain light-grey background, no text. Clearly a tank, but not a realistic military vehicle: no camouflage, no real-world insignia. Feels like a friendly, confident hero character.
+
+## Later heroes (deviations from Biscuit)
 Three heroes covering his three ammo examples: conventional shells, elemental, beam. Each has a normal shot (unlimited), an ultimate (gauge), a gimmick, and a ring-out angle (win by dropping the enemy off the map). Names are placeholders.
 
-| | **Kettle** (starter) | **Brainfreeze** | **Lamplighter** |
+| | **Kettle** | **Brainfreeze** | **Lamplighter** |
 |---|---|---|---|
 | Vehicle | Steam kettle on stubby iron wheels, spout is the cannon, lid rattles | Ice-cream van on skis, cone-shaped mortar on the roof | Little lighthouse on tank treads, lamp is the gun |
 | Normal shot | Plain arcing shell; reliable, digs a clean crater | Ice ball that bursts into a snowflake of 6 shards | Straight beam: no arc, ignores wind, short range, thin damage |
@@ -17,6 +34,6 @@ Three heroes covering his three ammo examples: conventional shells, elemental, b
 Shared style line, keep identical in every prompt:
 > Stylized 3D game character, a whimsical toy-like vehicle with chunky exaggerated proportions and a big readable silhouette, soft painted materials with light scuffs and wear, warm sunset rim light, side view facing right, full body, plain light-grey background, no text. Not a realistic military tank. Feels like a character with personality.
 
-1. **Kettle:** "[style line] A cheerful dented copper steam kettle on four stubby iron wheels; its spout is a cannon barrel angled up, the lid rattles with steam puffing out, small brass pressure gauge on its side, a tiny flag on the handle."
+1. **Kettle (later):** "[style line] A cheerful dented copper steam kettle on four stubby iron wheels; its spout is a cannon barrel angled up, the lid rattles with steam puffing out, small brass pressure gauge on its side, a tiny flag on the handle."
 2. **Brainfreeze:** "[style line] A pastel ice-cream van on skis instead of wheels, a giant waffle-cone mortar on the roof aimed upward, frost on the edges, a striped awning, a cheeky grin painted on the front grille."
 3. **Lamplighter:** "[style line] A short stubby striped lighthouse riding on little tank treads; the lamp at the top is a glowing lens used as a beam gun, a tiny balcony rail, brass details, a determined look."
