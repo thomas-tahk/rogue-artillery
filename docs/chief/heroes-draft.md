@@ -13,8 +13,20 @@ His call: the first hero is the most standard vehicle possible, the one that loo
 | Ultimate | **Heavy Shell:** one huge shell, big damage, a crater deep enough to drop an enemy off a ledge. Simple and satisfying, a finisher or a ring-out. |
 | Late-run extremes | Heavy Shell splits into a cluster; Brace makes shots land dead-on; ram becomes a charge across the map. |
 
-Prompt (paste into ChatGPT, ask for 3 variations):
-> Stylized 3D game character, a whimsical toy-like tank with chunky exaggerated proportions and a big readable silhouette: oversized round turret, one thick barrel, short hull, big treads, soft painted metal with light scuffs and wear, a plain round emblem, warm sunset rim light, side view facing right, full body, plain light-grey background, no text. Clearly a tank, but not a realistic military vehicle: no camouflage, no real-world insignia. Feels like a friendly, confident hero character.
+Prompt (paste into ChatGPT):
+> Make 3 separate images, each a different design of the same character: a tank who is the main hero of a stylized 3D video game.
+>
+> Character: friendly, confident, a little silly. The all-rounder hero, like the default fighter in a fighting game. Clearly a tank at first glance: two treads, a hull, a turret, one barrel.
+>
+> Shape: chunky toy-like proportions, oversized rounded turret, short hull, thick stubby barrel angled up about 30 degrees, big treads. A strong silhouette I could recognize as a solid black shape. Show personality through shape and posture, not a cartoon face or googly eyes.
+>
+> Materials: warm mustard-yellow painted metal with chipped edges, scuffs and a few rivets, dark rubber treads. It should feel solid and heavy, not like shiny plastic.
+>
+> Avoid: realistic military look, camouflage, real-world insignia, flags, text, thick black outlines, flat vector art, mobile-game gloss.
+>
+> Framing: one tank per image, facing right, seen from the side and turned slightly toward the camera, whole tank visible with nothing cropped. Plain light-grey background, soft even lighting, no ground, no smoke or effects.
+>
+> Vary the 3 designs in turret shape, barrel and overall attitude. Keep the colour and framing the same.
 
 ## Later heroes (deviations from Biscuit)
 Three heroes covering his three ammo examples: conventional shells, elemental, beam. Each has a normal shot (unlimited), an ultimate (gauge), a gimmick, and a ring-out angle (win by dropping the enemy off the map). Names are placeholders.
